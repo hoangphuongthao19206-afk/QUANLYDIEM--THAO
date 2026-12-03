@@ -1,0 +1,66 @@
+"""Tìm điểm trung bình cao nhất và danh sách sinh viên đạt mức điểm đó."""
+    if not danh_sach_sv:
+        return 0.0, []
+    diem_cao_nhat = max(sv["diem_tb"] for sv in danh_sach_sv)
+    top_sv = [sv for sv in danh_sach_sv if sv["diem_tb"] == diem_cao_nhat]
+    return diem_cao_nhat, top_sv
+
+
+def ghi_bao_cao(
+    danh_sach_sv: list[dict[str, Any]],
+    diem_cao_nhat: float,
+    top_sv: list[dict[str, Any]],
+    duong_dan_bao_cao: Path | str = DEFAULT_REPORT_PATH,
+) -> Path:
+    """Ghi báo cáo tổng kết ra tệp văn bản."""
+    report_path = Path(duong_dan_bao_cao)
+    report_path.parent.mkdir(parents=True, exist_ok=True)
+
+    top_str = ", ".join(f"{sv['ho_ten']} ({sv['ma_sv']})" for sv in top_sv) if top_sv else "Không có"
+    noi_dung = [
+        "BÁO CÁO KẾT QUẢ ĐIỂM SINH VIÊN",
+        "=" * 35,
+        f"Tổng số sinh viên: {len(danh_sach_sv)}",
+        f"Điểm trung bình cao nhất: {diem_cao_nhat:.2f}",
+        f"Sinh viên đạt kết quả cao nhất: {top_str}",
+    ]
+    report_path.write_text("\n".join(noi_dung) + "\n", encoding="utf-8")
+    return report_path
+
+
+def main(duong_dan_csv: Path | str = DEFAULT_CSV_PATH) -> None:
+    try:
+        danh_sach_sv = doc_du_lieu(duong_dan_csv)
+    except FileNotFoundError as exc:
+        print(f"Lỗi: {exc}")
+        return
+    except ValueError as exc:
+        print(f"Lỗi dữ liệu: {exc}")
+        return
+
+    if not danh_sach_sv:
+        print("Không có dữ liệu sinh viên trong tệp.")
+        return
+
+    print(f"{'Mã SV':<10} {'Họ tên':<20} {'Python':<8} {'CSDL':<8} {'ĐTB':<8} {'Xếp loại'}")
+    print("-" * 68)
+    for sv in danh_sach_sv:
+        print(
+            f"{sv['ma_sv']:<10} {sv['ho_ten']:<20} "
+            f"{sv['diem_python']:<8.1f} {sv['diem_csdl']:<8.1f} "
+            f"{sv['diem_tb']:<8.2f} {sv['xep_loai']}"
+        )
+
+    diem_cao_nhat, top_sv = tim_sinh_vien_cao_nhat(danh_sach_sv)
+    print("\n--- KẾT QUẢ NỔI BẬT ---")
+    print(f"Tổng số sinh viên: {len(danh_sach_sv)}")
+    print(f"Điểm trung bình cao nhất: {diem_cao_nhat:.2f}")
+    for sv in top_sv:
+        print(f"Sinh viên đạt kết quả cao nhất: {sv['ho_ten']} ({sv['ma_sv']}) - ĐTB: {sv['diem_tb']:.2f}")
+
+    report_file = ghi_bao_cao(danh_sach_sv, diem_cao_nhat, top_sv)
+    print(f"\nĐã lưu báo cáo tại: {report_file}")
+
+
+if __name__ == "__main__":
+    main()
